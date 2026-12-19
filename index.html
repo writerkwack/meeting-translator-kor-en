@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>영어 학습용 실시간 스크립트 & 번역기 (V02_02)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      padding: 24px;
+      max-width: 880px;
+      margin: 0 auto;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .version-tag {
+      font-size: 0.8rem;
+      background-color: #dbeafe;
+      color: #1e40af;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      margin-left: 8px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+    }
+
+    .save-badge {
+      font-size: 0.8rem;
+      color: #15803d;
+      background-color: #f0fdf4;
+      padding: 5px 10px;
+      border-radius: 20px;
+      border: 1px solid #bbf7d0;
+      font-weight: 500;
+      display: none;
+    }
+
+    .controls-panel {
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      margin-bottom: 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .mode-badge {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #2563eb;
+      background-color: #eff6ff;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    button {
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #startBtn {
+      background-color: #2563eb;
+      color: white;
+    }
+
+    #startBtn:hover {
+      background-color: #1d4ed8;
+    }
+
+    #stopBtn {
+      background-color: #ef4444;
+      color: white;
+    }
+
+    #stopBtn:hover {
+      background-color: #dc2626;
+    }
+
+    .btn-outline {
+      background-color: white;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-outline:hover {
+      background-color: #f1f5f9;
+    }
+
+    button:disabled {
+      background-color: #f1f5f9 !important;
+      color: #94a3b8 !important;
+      border-color: #e2e8f0 !important;
+      cursor: not-allowed;
+    }
+
+    .status-bar {
+      font-size: 0.85rem;
+      color: #64748b;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #94a3b8;
+    }
+
+    .status-bar.active .status-dot {
+      background-color: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    #scriptBox {
+      width: 100%;
+      height: 450px;
+      padding: 20px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background-color: white;
+      overflow-y: auto;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .sentence-card {
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .en-sentence {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #1e293b;
+      line-height: 1.5;
+      margin-bottom: 4px;
+    }
+
+    .ko-translation {
+      font-size: 0.95rem;
+      color: #059669;
+      line-height: 1.5;
+    }
+
+    .interim-text {
+      color: #94a3b8;
+      font-style: italic;
+      font-size: 1.05rem;
+    }
+
+    .footer-info {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🎙️ 영어 학습용 스크립트 <span class="version-tag">V02_02</span></h1>
+    <span id="saveBadge" class="save-badge">✓ 실시간 자동 저장됨</span>
+  </div>
+
+  <div class="controls-panel">
+    <div class="mode-badge">
+      🇺🇸 영문 자동 필터링 ➔ 🇰🇷 한국어 번역
+    </div>
+
+    <div class="btn-group">
+      <button id="startBtn">녹음 시작</button>
+      <button id="stopBtn" disabled>정지</button>
+      <button id="downloadBtn" class="btn-outline">📥 TXT 다운로드</button>
+      <button id="clearBtn" class="btn-outline">🗑️ 초기화</button>
+    </div>
+  </div>
+
+  <div id="statusBar" class="status-bar">
+    <span class="status-dot"></span>
+    <span id="statusText">상태: 대기 중</span>
+  </div>
+
+  <div id="scriptBox">
+    <div id="sentenceContainer"></div>
+    <div id="interimTranscript" class="interim-text"></div>
+  </div>
+
+  <div class="footer-info">
+    💡 한국어와 영어가 교차되어 들려도 한국어 설명은 자동으로 무시되며, 영어 문장만 선별하여 스크립트로 기록합니다.
+  </div>
+
+  <script>
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert("이 브라우저는 Web Speech API를 지원하지 않습니다. Chrome 또는 Edge 브라우저를 사용해 주세요.");
+    } else {
+      let recognition = null;
+      
+      const startBtn = document.getElementById('startBtn');
+      const stopBtn = document.getElementById('stopBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const statusBar = document.getElementById('statusBar');
+      const statusText = document.getElementById('statusText');
+      const saveBadge = document.getElementById('saveBadge');
+      const sentenceContainer = document.getElementById('sentenceContainer');
+      const interimTranscriptEl = document.getElementById('interimTranscript');
+      const scriptBox = document.getElementById('scriptBox');
+
+      const STORAGE_KEY = 'v02_02_script_saved_data';
+      
+      let scriptHistory = [];
+      let isRecording = false;
+
+      // 1. 기존 데이터 복구
+      const savedData = localStorage.getItem(STORAGE_KEY);
+      if (savedData) {
+        try {
+          scriptHistory = JSON.parse(savedData);
+          renderAllSentences();
+        } catch(e) {
+          scriptHistory = [];
+        }
+      }
+
+      function renderAllSentences() {
+        sentenceContainer.innerHTML = '';
+        scriptHistory.forEach(item => {
+          appendSentenceCard(item.en, item.ko);
+        });
+        scriptBox.scrollTop = scriptBox.scrollHeight;
+      }
+
+      function appendSentenceCard(enText, koText) {
+        const card = document.createElement('div');
+        card.className = 'sentence-card';
+        
+        const enEl = document.createElement('div');
+        enEl.className = 'en-sentence';
+        enEl.textContent = '🇺🇸 ' + enText;
+
+        const koEl = document.createElement('div');
+        koEl.className = 'ko-translation';
+        koEl.textContent = '🇰🇷 ' + (koText || '번역 중...');
+
+        card.appendChild(enEl);
+        card.appendChild(koEl);
+        sentenceContainer.appendChild(card);
+
+        return koEl;
+      }
+
+      // Google Translate API
+      async function translateToKorean(text) {
+        try {
+          const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(text)}`);
+          const data = await res.json();
+          return data[0].map(item => item[0]).join('');
+        } catch (error) {
+          console.error('Translation Error:', error);
+          return '번역 실패';
+        }
+      }
+
+      const triggerAutoSave = () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(scriptHistory));
+        saveBadge.style.display = 'inline-block';
+        setTimeout(() => {
+          saveBadge.style.display = 'none';
+        }, 1500);
+      };
+
+      // V02_02 영문 전용 필터링 검사 함수
+      function cleanAndValidateEnglish(text) {
+        if (!text) return '';
+        
+        // 1. 한글 문자 완전히 제거 (한국어 추임새 제거)
+        let cleaned = text.replace(/[\u3131-\u318E\uAC00-\uD7A3]/g, '').trim();
+
+        // 2. 연속된 공백 정리
+        cleaned = cleaned.replace(/\s+/g, ' ');
+
+        // 3. 알파벳(A-Z)이 최소 하나 이상 포함되어 있는지 체크
+        const hasEnglish = /[a-zA-Z]/.test(cleaned);
+
+        // 알파벳이 없거나 지나치게 짧으면 무시 (의미 없는 노이즈 처리)
+        if (!hasEnglish || cleaned.length < 2) {
+          return '';
+        }
+
+        return cleaned;
+      }
+
+      function createRecognition() {
+        const instance = new SpeechRecognition();
+        instance.lang = 'en-US';
+        instance.continuous = true;
+        instance.interimResults = true;
+
+        instance.onresult = async (event) => {
+          let interimText = '';
+
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            const rawTranscript = event.results[i][0].transcript.trim();
+
+            if (event.results[i].isFinal) {
+              // V02_02 핵심: 영문 유효성 검사 및 한국어 필터링
+              const validEnText = cleanAndValidateEnglish(rawTranscript);
+
+              if (validEnText) {
+                // 문장 마침표 보완
+                const hasPunctuation = /[.!?]$/.test(validEnText);
+                const finalEnText = hasPunctuation ? validEnText : validEnText + '.';
+
+                // UI에 영어 문장 카드 추가
+                const koElement = appendSentenceCard(finalEnText, '');
+                
+                // 한국어 번역 수행
+                const koText = await translateToKorean(finalEnText);
+                koElement.textContent = '🇰🇷 ' + koText;
+
+                // 자동 저장
+                scriptHistory.push({ en: finalEnText, ko: koText });
+                triggerAutoSave();
+              }
+            } else {
+              // 실시간 임시 텍스트도 한글이 제외된 영문 위주로 유효한 것만 렌더링
+              const validInterim = cleanAndValidateEnglish(rawTranscript);
+              if (validInterim) {
+                interimText += validInterim;
+              }
+            }
+          }
+
+          interimTranscriptEl.textContent = interimText ? '🇺🇸 ' + interimText : '';
+          scriptBox.scrollTop = scriptBox.scrollHeight;
+        };
+
+        instance.onstart = () => {
+          isRecording = true;
+          statusText.textContent = '영어 음성 감지 중... (한국어는 자동 필터링됩니다)';
+          statusBar.classList.add('active');
+          startBtn.disabled = true;
+          stopBtn.disabled = false;
+        };
+
+        instance.onend = () => {
+          if (isRecording) {
+            try {
+              recognition.start();
+            } catch (e) {
+              recognition = createRecognition();
+              recognition.start();
+            }
+          } else {
+            statusText.textContent = '상태: 정지됨';
+            statusBar.classList.remove('active');
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            interimTranscriptEl.textContent = '';
+          }
+        };
+
+        instance.onerror = (event) => {
+          if (event.error !== 'no-speech') {
+            console.error('Speech Recognition Error:', event.error);
+          }
+        };
+
+        return instance;
+      }
+
+      recognition = createRecognition();
+
+      startBtn.addEventListener('click', () => {
+        isRecording = true;
+        interimTranscriptEl.textContent = '';
+        recognition.start();
+      });
+
+      stopBtn.addEventListener('click', () => {
+        isRecording = false;
+        recognition.stop();
+      });
+
+      downloadBtn.addEventListener('click', () => {
+        if (scriptHistory.length === 0) {
+          alert('다운로드할 스크립트 내용이 없습니다.');
+          return;
+        }
+
+        let formattedText = scriptHistory.map((item, index) => {
+          return `[${index + 1}]\nEN: ${item.en}\nKO: ${item.ko}\n`;
+        }).join('\n');
+
+        const blob = new Blob([formattedText], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        
+        const now = new Date();
+        const dateStr = now.toISOString().slice(0,10);
+        const timeStr = now.toTimeString().slice(0,8).replace(/:/g, '');
+        
+        a.href = url;
+        a.download = `English_Only_Study_V02_02_${dateStr}_${timeStr}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      clearBtn.addEventListener('click', () => {
+        if (confirm('모든 스크립트 및 번역 기록을 삭제하시겠습니까?')) {
+          scriptHistory = [];
+          sentenceContainer.innerHTML = '';
+          interimTranscriptEl.textContent = '';
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
