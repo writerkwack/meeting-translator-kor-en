@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>영어 학습용 실시간 스크립트 & 번역기 (V02_02)</title>
+  <title>한국어 스크립트 & 영문 번역기 (V02_03)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -29,8 +29,8 @@
 
     .version-tag {
       font-size: 0.8rem;
-      background-color: #dbeafe;
-      color: #1e40af;
+      background-color: #fef3c7;
+      color: #92400e;
       padding: 3px 8px;
       border-radius: 4px;
       font-weight: 700;
@@ -72,11 +72,11 @@
     .mode-badge {
       font-size: 0.9rem;
       font-weight: 600;
-      color: #2563eb;
-      background-color: #eff6ff;
+      color: #d97706;
+      background-color: #fffbeb;
       padding: 6px 12px;
       border-radius: 6px;
-      border: 1px solid #bfdbfe;
+      border: 1px solid #fde68a;
     }
 
     .btn-group {
@@ -172,7 +172,7 @@
       border-bottom: 1px solid #f1f5f9;
     }
 
-    .en-sentence {
+    .ko-sentence {
       font-size: 1.05rem;
       font-weight: 600;
       color: #1e293b;
@@ -180,9 +180,9 @@
       margin-bottom: 4px;
     }
 
-    .ko-translation {
+    .en-translation {
       font-size: 0.95rem;
-      color: #059669;
+      color: #2563eb; /* 영문 번역문 파란색 계열 */
       line-height: 1.5;
     }
 
@@ -202,13 +202,13 @@
 <body>
 
   <div class="header">
-    <h1>🎙️ 영어 학습용 스크립트 <span class="version-tag">V02_02</span></h1>
+    <h1>🎙️ 한국어 스크립트 <span class="version-tag">V02_03</span></h1>
     <span id="saveBadge" class="save-badge">✓ 실시간 자동 저장됨</span>
   </div>
 
   <div class="controls-panel">
     <div class="mode-badge">
-      🇺🇸 영문 자동 필터링 ➔ 🇰🇷 한국어 번역
+      🇰🇷 한국어 인식 ➔ 🇺🇸 영어 자동 번역
     </div>
 
     <div class="btn-group">
@@ -230,7 +230,7 @@
   </div>
 
   <div class="footer-info">
-    💡 한국어와 영어가 교차되어 들려도 한국어 설명은 자동으로 무시되며, 영어 문장만 선별하여 스크립트로 기록합니다.
+    💡 한국어로 말씀하시면 문장이 완성될 때마다 실시간으로 영어 번역문이 생성됩니다.
   </div>
 
   <script>
@@ -252,7 +252,7 @@
       const interimTranscriptEl = document.getElementById('interimTranscript');
       const scriptBox = document.getElementById('scriptBox');
 
-      const STORAGE_KEY = 'v02_02_script_saved_data';
+      const STORAGE_KEY = 'v02_03_script_saved_data';
       
       let scriptHistory = [];
       let isRecording = false;
@@ -271,39 +271,39 @@
       function renderAllSentences() {
         sentenceContainer.innerHTML = '';
         scriptHistory.forEach(item => {
-          appendSentenceCard(item.en, item.ko);
+          appendSentenceCard(item.ko, item.en);
         });
         scriptBox.scrollTop = scriptBox.scrollHeight;
       }
 
-      function appendSentenceCard(enText, koText) {
+      function appendSentenceCard(koText, enText) {
         const card = document.createElement('div');
         card.className = 'sentence-card';
         
-        const enEl = document.createElement('div');
-        enEl.className = 'en-sentence';
-        enEl.textContent = '🇺🇸 ' + enText;
-
         const koEl = document.createElement('div');
-        koEl.className = 'ko-translation';
-        koEl.textContent = '🇰🇷 ' + (koText || '번역 중...');
+        koEl.className = 'ko-sentence';
+        koEl.textContent = '🇰🇷 ' + koText;
 
-        card.appendChild(enEl);
+        const enEl = document.createElement('div');
+        enEl.className = 'en-translation';
+        enEl.textContent = '🇺🇸 ' + (enText || '번역 중...');
+
         card.appendChild(koEl);
+        card.appendChild(enEl);
         sentenceContainer.appendChild(card);
 
-        return koEl;
+        return enEl;
       }
 
-      // Google Translate API
-      async function translateToKorean(text) {
+      // Google Translate API (한국어 ➔ 영어)
+      async function translateToEnglish(text) {
         try {
-          const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(text)}`);
+          const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&q=${encodeURIComponent(text)}`);
           const data = await res.json();
           return data[0].map(item => item[0]).join('');
         } catch (error) {
           console.error('Translation Error:', error);
-          return '번역 실패';
+          return 'Translation failed';
         }
       }
 
@@ -315,21 +315,15 @@
         }, 1500);
       };
 
-      // V02_02 영문 전용 필터링 검사 함수
-      function cleanAndValidateEnglish(text) {
+      // V02_03 한국어 유효성 검사 함수
+      function cleanAndValidateKorean(text) {
         if (!text) return '';
         
-        // 1. 한글 문자 완전히 제거 (한국어 추임새 제거)
-        let cleaned = text.replace(/[\u3131-\u318E\uAC00-\uD7A3]/g, '').trim();
+        const cleaned = text.trim();
+        // 한글(가-힣, 자음/모음) 포함 여부 확인
+        const hasKorean = /[\u3131-\u318E\uAC00-\uD7A3]/.test(cleaned);
 
-        // 2. 연속된 공백 정리
-        cleaned = cleaned.replace(/\s+/g, ' ');
-
-        // 3. 알파벳(A-Z)이 최소 하나 이상 포함되어 있는지 체크
-        const hasEnglish = /[a-zA-Z]/.test(cleaned);
-
-        // 알파벳이 없거나 지나치게 짧으면 무시 (의미 없는 노이즈 처리)
-        if (!hasEnglish || cleaned.length < 2) {
+        if (!hasKorean || cleaned.length < 1) {
           return '';
         }
 
@@ -338,7 +332,7 @@
 
       function createRecognition() {
         const instance = new SpeechRecognition();
-        instance.lang = 'en-US';
+        instance.lang = 'ko-KR'; // V02_03: 한국어 고정
         instance.continuous = true;
         instance.interimResults = true;
 
@@ -349,41 +343,39 @@
             const rawTranscript = event.results[i][0].transcript.trim();
 
             if (event.results[i].isFinal) {
-              // V02_02 핵심: 영문 유효성 검사 및 한국어 필터링
-              const validEnText = cleanAndValidateEnglish(rawTranscript);
+              const validKoText = cleanAndValidateKorean(rawTranscript);
 
-              if (validEnText) {
+              if (validKoText) {
                 // 문장 마침표 보완
-                const hasPunctuation = /[.!?]$/.test(validEnText);
-                const finalEnText = hasPunctuation ? validEnText : validEnText + '.';
+                const hasPunctuation = /[.!?]$/.test(validKoText);
+                const finalKoText = hasPunctuation ? validKoText : validKoText + '.';
 
-                // UI에 영어 문장 카드 추가
-                const koElement = appendSentenceCard(finalEnText, '');
+                // UI에 한국어 원문 카드 추가
+                const enElement = appendSentenceCard(finalKoText, '');
                 
-                // 한국어 번역 수행
-                const koText = await translateToKorean(finalEnText);
-                koElement.textContent = '🇰🇷 ' + koText;
+                // 영문 번역 수행
+                const enText = await translateToEnglish(finalKoText);
+                enElement.textContent = '🇺🇸 ' + enText;
 
                 // 자동 저장
-                scriptHistory.push({ en: finalEnText, ko: koText });
+                scriptHistory.push({ ko: finalKoText, en: enText });
                 triggerAutoSave();
               }
             } else {
-              // 실시간 임시 텍스트도 한글이 제외된 영문 위주로 유효한 것만 렌더링
-              const validInterim = cleanAndValidateEnglish(rawTranscript);
+              const validInterim = cleanAndValidateKorean(rawTranscript);
               if (validInterim) {
                 interimText += validInterim;
               }
             }
           }
 
-          interimTranscriptEl.textContent = interimText ? '🇺🇸 ' + interimText : '';
+          interimTranscriptEl.textContent = interimText ? '🇰🇷 ' + interimText : '';
           scriptBox.scrollTop = scriptBox.scrollHeight;
         };
 
         instance.onstart = () => {
           isRecording = true;
-          statusText.textContent = '영어 음성 감지 중... (한국어는 자동 필터링됩니다)';
+          statusText.textContent = '한국어 음성 인식 중... (말씀해 주세요)';
           statusBar.classList.add('active');
           startBtn.disabled = true;
           stopBtn.disabled = false;
@@ -435,7 +427,7 @@
         }
 
         let formattedText = scriptHistory.map((item, index) => {
-          return `[${index + 1}]\nEN: ${item.en}\nKO: ${item.ko}\n`;
+          return `[${index + 1}]\nKO: ${item.ko}\nEN: ${item.en}\n`;
         }).join('\n');
 
         const blob = new Blob([formattedText], { type: 'text/plain;charset=utf-8' });
@@ -447,7 +439,7 @@
         const timeStr = now.toTimeString().slice(0,8).replace(/:/g, '');
         
         a.href = url;
-        a.download = `English_Only_Study_V02_02_${dateStr}_${timeStr}.txt`;
+        a.download = `Korean_To_English_V02_03_${dateStr}_${timeStr}.txt`;
         a.click();
         URL.revokeObjectURL(url);
       });
